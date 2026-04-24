@@ -6,6 +6,32 @@ import { UploadDropzone } from '@/components/UploadDropzone'
 import { SeverityBadge } from '@/components/SeverityBadge'
 import type { PetType, AnalysisResult } from '@/types'
 
+const SCAN_HISTORY_KEY = 'pawscan_history'
+
+interface ScanHistoryEntry {
+  id: string
+  date: string
+  petType: PetType
+  result: AnalysisResult
+}
+
+function saveScanToHistory(petType: PetType, result: AnalysisResult): void {
+  try {
+    const raw = localStorage.getItem(SCAN_HISTORY_KEY)
+    const history: ScanHistoryEntry[] = raw ? (JSON.parse(raw) as ScanHistoryEntry[]) : []
+    const entry: ScanHistoryEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(),
+      petType,
+      result,
+    }
+    const updated = [entry, ...history].slice(0, 50)
+    localStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(updated))
+  } catch {
+    // localStorage unavailable — silently ignore
+  }
+}
+
 type ScanState =
   | { status: 'idle' }
   | { status: 'analyzing' }
@@ -67,6 +93,7 @@ export default function ScanPage() {
           return
         }
 
+        saveScanToHistory(petType, json.data)
         setScanState({ status: 'success', result: json.data })
       } catch {
         setScanState({ status: 'error', message: 'Network error. Please check your connection and try again.' })
@@ -161,7 +188,7 @@ export default function ScanPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  Analyzing with AI...
+                  Analisando sua foto...
                 </span>
               ) : (
                 'Analyze Photo'
@@ -237,7 +264,13 @@ export default function ScanPage() {
                 Scan Another Photo
               </button>
               <Link
-                href="/#pricing"
+                href="/results"
+                className="flex-1 py-3.5 px-6 rounded-xl font-semibold text-center bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-200 transition-colors"
+              >
+                View Scan History
+              </Link>
+              <Link
+                href="/pricing"
                 className="flex-1 py-3.5 px-6 rounded-xl font-semibold text-center bg-green-600 hover:bg-green-700 text-white shadow-md transition-colors"
               >
                 Upgrade for Unlimited Scans
